@@ -2,9 +2,6 @@
 
 #include <string.h>
 
-#define STR_VALUE(value) #value
-#define STR_MACRO(value) STR_VALUE(value)
-
 #ifndef CONFIG_FLORA_DEVICE_ID
 #define CONFIG_FLORA_DEVICE_ID "FLORA-ESP32-DEV"
 #endif
@@ -21,13 +18,13 @@
 #define CONFIG_FLORA_MQTT_PASSWORD ""
 #endif
 #ifndef CONFIG_FLORA_MODE
-#define CONFIG_FLORA_MODE TEST
+#define CONFIG_FLORA_MODE "TEST"
 #endif
 
 static flora_mode_t parse_mode(void)
 {
-    if (strcmp(STR_MACRO(CONFIG_FLORA_MODE), "MANUAL") == 0) return FLORA_MODE_MANUAL;
-    if (strcmp(STR_MACRO(CONFIG_FLORA_MODE), "AUTO") == 0) return FLORA_MODE_AUTO;
+    if (strcmp(CONFIG_FLORA_MODE, "MANUAL") == 0) return FLORA_MODE_MANUAL;
+    if (strcmp(CONFIG_FLORA_MODE, "AUTO") == 0) return FLORA_MODE_AUTO;
     return FLORA_MODE_TEST;
 }
 

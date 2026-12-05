@@ -44,6 +44,14 @@ menu "FLORA SENSE AI"
         int "I2C SCL GPIO"
         default 9
 
+    config FLORA_I2C2_SDA_GPIO
+        int "I2C bus 2 SDA GPIO (MLX90614)"
+        default 11
+
+    config FLORA_I2C2_SCL_GPIO
+        int "I2C bus 2 SCL GPIO (MLX90614)"
+        default 13
+
     config FLORA_PUMP_GPIO
         int "Pump driver GPIO"
         default 5

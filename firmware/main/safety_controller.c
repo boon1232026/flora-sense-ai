@@ -104,7 +104,7 @@ flora_safety_decision_t safety_controller_validate_command(
         decision.reason = FLORA_REJECT_INVALID_MODE;
         return decision;
     }
-    if (command->duration_seconds == 0 || command->duration_seconds > s_policy.max_run_seconds) {
+    if (command->start && (command->duration_seconds == 0 || command->duration_seconds > s_policy.max_run_seconds)) {
         decision.reason = FLORA_REJECT_DURATION;
         return decision;
     }

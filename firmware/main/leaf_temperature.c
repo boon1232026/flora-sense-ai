@@ -5,11 +5,21 @@
 #include "freertos/task.h"
 
 #define MLX90614_ADDR 0x5A
-#define MLX90614_PORT I2C_NUM_0
+#define MLX90614_PORT I2C_NUM_1
 #define MLX90614_OBJECT1 0x07
 
 void leaf_temperature_init(void)
 {
+    i2c_config_t config = {
+        .mode = I2C_MODE_MASTER,
+        .sda_io_num = CONFIG_FLORA_I2C2_SDA_GPIO,
+        .scl_io_num = CONFIG_FLORA_I2C2_SCL_GPIO,
+        .sda_pullup_en = GPIO_PULLUP_ENABLE,
+        .scl_pullup_en = GPIO_PULLUP_ENABLE,
+        .master.clk_speed = 100000,
+    };
+    ESP_ERROR_CHECK(i2c_param_config(MLX90614_PORT, &config));
+    ESP_ERROR_CHECK(i2c_driver_install(MLX90614_PORT, config.mode, 0, 0, 0));
 }
 
 float leaf_temperature_read_celsius(bool *valid)

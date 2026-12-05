@@ -16,6 +16,7 @@
 
 static esp_mqtt_client_handle_t s_client;
 static bool s_connected;
+static bool s_started;
 
 static void topic_for(char *out, size_t size, const char *leaf)
 {
@@ -126,6 +127,12 @@ void flora_mqtt_client_init(void)
     };
     s_client = esp_mqtt_client_init(&config);
     ESP_ERROR_CHECK(esp_mqtt_client_register_event(s_client, ESP_EVENT_ANY_ID, mqtt_event_handler, NULL));
+}
+
+void flora_mqtt_client_start(void)
+{
+    if (!s_client || s_started) return;
+    s_started = true;
     ESP_ERROR_CHECK(esp_mqtt_client_start(s_client));
 }
 

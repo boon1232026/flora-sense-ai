@@ -14,6 +14,7 @@ import 'screens/monitoring_screen.dart';
 import 'screens/plant_images_screen.dart';
 import 'screens/plants_screen.dart';
 import 'screens/settings_screen.dart';
+import 'screens/simulation_screen.dart';
 import 'models/session_info.dart';
 import 'services/api_client.dart';
 import 'services/live_api_client.dart';
@@ -223,6 +224,12 @@ class _FloraShellState extends State<FloraShell> {
     _Destination('Dashboard', Icons.dashboard, DashboardScreen(api: _api)),
     _Destination('My Plants', Icons.local_florist, PlantsScreen(api: _api)),
     _Destination('Monitoring', Icons.timeline, MonitoringScreen(api: _api)),
+    _Destination('3D Kit', Icons.view_in_ar, SimulationScreen(api: _api)),
+    _Destination(
+      'Leaf Lab',
+      Icons.science_outlined,
+      SimulationScreen(api: _api, startInLab: true),
+    ),
     _Destination('AI Analysis', Icons.psychology, AiAnalysisScreen(api: _api)),
     _Destination('Images', Icons.photo_library, PlantImagesScreen(api: _api)),
     _Destination('Alerts', Icons.notifications, AlertsScreen(api: _api)),

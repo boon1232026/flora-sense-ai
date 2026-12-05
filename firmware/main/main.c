@@ -36,6 +36,15 @@ static void sampling_task(void *arg)
     }
 }
 
+static void mqtt_start_task(void *arg)
+{
+    while (!wifi_manager_connected()) {
+        vTaskDelay(pdMS_TO_TICKS(500));
+    }
+    flora_mqtt_client_start();
+    vTaskDelete(NULL);
+}
+
 void app_main(void)
 {
     ESP_ERROR_CHECK(nvs_flash_init());
@@ -46,6 +55,7 @@ void app_main(void)
     wifi_manager_init();
     device_time_init();
     flora_mqtt_client_init();
+    xTaskCreate(mqtt_start_task, "flora_mqtt_start", 3072, NULL, 4, NULL);
     xTaskCreate(sampling_task, "flora_sampling", 4096, NULL, 5, NULL);
     ESP_LOGI(TAG, "FLORA SENSE AI firmware started in %s mode", flora_mode_name(safety_controller_get_mode()));
 }

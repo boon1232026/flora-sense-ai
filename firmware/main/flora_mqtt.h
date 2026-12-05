@@ -4,6 +4,7 @@
 #include "flora_types.h"
 
 void flora_mqtt_client_init(void);
+void flora_mqtt_client_start(void);
 bool flora_mqtt_client_connected(void);
 void flora_mqtt_publish_telemetry(const flora_sensor_reading_t *reading);
 void flora_mqtt_publish_status(const flora_device_status_t *status);

@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+<title>FLORA SENSE AI — 3D Kit</title>
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #eef3ec;
+    font-family: -apple-system, "Segoe UI", sans-serif; }
+  #scene { width: 100%; height: 100%; display: block; touch-action: none; }
+
+  /* ---- header card ---- */
+  #hud {
+    position: fixed; top: 12px; left: 12px; z-index: 5;
+    color: #1d3b28; pointer-events: none; user-select: none;
+    background: rgba(255,255,255,.88); backdrop-filter: blur(8px);
+    border: 1px solid rgba(47,125,70,.18); border-radius: 16px;
+    padding: 10px 16px 10px 14px; box-shadow: 0 4px 14px rgba(17,59,32,.10);
+  }
+  #hud .title { font-weight: 900; font-size: 15px; letter-spacing: .2px;
+    display: flex; align-items: center; gap: 8px; }
+  #hud .title .dot { width: 10px; height: 10px; border-radius: 50%;
+    background: #2f7d46; box-shadow: 0 0 0 3px rgba(47,125,70,.18); }
+  #hud .title .th { color: #2f7d46; }
+  #hud .hint { font-size: 11px; opacity: .65; margin-top: 3px; margin-left: 18px; }
+
+  /* ---- toolbar (top-right) ---- */
+  #toolbar {
+    position: fixed; top: 12px; right: 12px; z-index: 5;
+    display: flex; gap: 2px; align-items: center;
+    background: rgba(255,255,255,.92); backdrop-filter: blur(8px);
+    border: 1px solid rgba(47,125,70,.14); border-radius: 14px;
+    padding: 4px; box-shadow: 0 4px 14px rgba(17,59,32,.10);
+  }
+  #toolbar button {
+    border: 0; background: none; cursor: pointer; border-radius: 10px;
+    width: 38px; height: 38px; font-size: 19px; color: #5f7266;
+    display: flex; align-items: center; justify-content: center;
+    position: relative;
+  }
+  #toolbar button:hover { background: #eef4ec; color: #2f7d46; }
+  #toolbar button.on { color: #2f7d46; background: #e8f4e6; }
+  #toolbar button::after {
+    content: attr(data-tip);
+    position: absolute; top: calc(100% + 8px); left: 50%;
+    transform: translateX(-50%) scale(.85);
+    background: rgba(17,59,32,.94); color: #fff;
+    font-size: 11px; font-weight: 700; font-family: inherit;
+    padding: 4px 9px; border-radius: 8px; white-space: nowrap;
+    opacity: 0; pointer-events: none;
+    transition: opacity .15s ease, transform .15s ease;
+    box-shadow: 0 4px 12px rgba(17,59,32,.25);
+  }
+  #toolbar button:hover::after { opacity: 1; transform: translateX(-50%) scale(1); }
+  #toolbar .sep { width: 1px; height: 20px; background: #dde6dc; margin: 0 4px; }
+
+  /* ---- sim panel ---- */
+  #simpanel {
+    position: fixed; top: 60px; right: 12px; z-index: 5; display: none;
+    width: 260px; background: rgba(255,255,255,.96); backdrop-filter: blur(8px);
+    border: 1px solid rgba(47,125,70,.14); border-radius: 16px;
+    padding: 14px 18px; box-shadow: 0 8px 24px rgba(17,59,32,.14);
+    color: #1d3b28; font-size: 13px;
+  }
+  #simpanel h4 { margin: 0 0 8px; font-size: 14px; }
+  #simpanel label { display: block; margin-top: 8px; font-weight: 600; }
+  #simpanel input[type=range] { width: 100%; accent-color: #2f7d46; }
+
+  /* ---- tap tag ---- */
+  #tag {
+    position: fixed; z-index: 6; display: none;
+    transform: translate(-50%, -130%);
+    background: rgba(17,59,32,.92); color: #fff;
+    font-size: 11px; font-weight: 700;
+    padding: 4px 8px; border-radius: 8px;
+    pointer-events: none; white-space: nowrap;
+  }
+
+  /* ---- part card ---- */
+  #partcard {
+    position: fixed; z-index: 8; display: none;
+    left: 50%; bottom: 76px; transform: translateX(-50%);
+    width: min(440px, calc(100% - 32px));
+    background: rgba(255,255,255,.97);
+    border: 1px solid rgba(47,125,70,.18); border-radius: 20px;
+    box-shadow: 0 10px 34px rgba(17,59,32,.18);
+    color: #1d3b28; overflow: hidden;
+  }
+  #partcard .head { display: flex; align-items: center; gap: 12px; padding: 14px 16px 10px; }
+  #partcard .icon { width: 38px; height: 38px; border-radius: 12px; flex: 0 0 auto;
+    background: #e8f4e6; color: #2f7d46; display: flex; align-items: center; justify-content: center; }
+  #partcard .icon svg { width: 20px; height: 20px; fill: currentColor; }
+  #partcard .ttl { font-size: 16px; font-weight: 800; line-height: 1.2; }
+  #partcard .sub { font-size: 12px; color: #5f7266; margin-top: 1px; }
+  #partcard .x { margin-left: auto; border: 0; background: none; cursor: pointer;
+    font-size: 18px; color: #5f7266; padding: 4px 8px; line-height: 1; }
+  #partcard .rows { padding: 0 18px 6px; }
+  #partcard .rows .r { display: flex; gap: 12px; padding: 6px 0;
+    border-top: 1px solid #eef2ec; font-size: 13px; }
+  #partcard .rows .k { width: 130px; flex: 0 0 auto; font-weight: 600; }
+  #partcard .rows .v { flex: 1; color: #33473b; }
+  #partcard .acts { display: flex; gap: 10px; padding: 10px 18px 16px; }
+  #partcard .acts button { flex: 1; border-radius: 999px; padding: 10px 0;
+    font-weight: 700; font-size: 13px; cursor: pointer; font-family: inherit; }
+  #partcard .acts .go { border: 0; background: #2f7d46; color: #fff; }
+  #partcard .acts .stop { border: 1px solid #cbd8cc; background: #fff; color: #2f7d46; }
+
+  /* ---- live chips (bottom) ---- */
+  #chips {
+    position: fixed; z-index: 5; left: 50%; bottom: 12px; transform: translateX(-50%);
+    display: flex; gap: 16px; align-items: center; flex-wrap: wrap; justify-content: center;
+    background: rgba(255,255,255,.94); backdrop-filter: blur(8px);
+    border: 1px solid rgba(47,125,70,.14); border-radius: 16px;
+    padding: 9px 18px; box-shadow: 0 4px 14px rgba(17,59,32,.10);
+    color: #1d3b28; font-size: 12.5px; max-width: calc(100% - 24px);
+  }
+  #chips .c { display: flex; align-items: center; gap: 5px; white-space: nowrap; }
+  #chips .c .lbl { color: #5f7266; }
+  #chips .c .val { font-weight: 800; }
+  #chips .sw { width: 9px; height: 9px; border-radius: 50%; }
+
+  /* ---- Leaf Lab overlay ---- */
+  #labui { position: fixed; inset: 0; z-index: 7; display: none;
+    font-family: inherit; color: #1d3b28; }
+  #labcard {
+    position: absolute; top: 66px; left: 50%; transform: translateX(-50%);
+    width: min(560px, calc(100% - 24px));
+    background: rgba(255,255,255,.96); backdrop-filter: blur(8px);
+    border: 1px solid rgba(47,125,70,.16); border-radius: 18px;
+    box-shadow: 0 8px 26px rgba(17,59,32,.15); overflow: hidden;
+  }
+  #labcard .r1 { display: flex; align-items: center; gap: 8px;
+    padding: 10px 14px 8px; border-bottom: 1px solid #eef2ec; }
+  #labcard .lt { font-size: 14.5px; font-weight: 800; }
+  #labcard .lsub { font-size: 11px; color: #5f7266; }
+  #labcard .x { margin-left: auto; border: 0; background: none; cursor: pointer;
+    font-size: 17px; color: #5f7266; padding: 2px 8px; line-height: 1; }
+  #labcard .r2 { display: flex; align-items: center; gap: 8px;
+    padding: 9px 14px; flex-wrap: wrap; }
+  #labSample { border: 1px solid #d5dfd6; border-radius: 10px; background: #f7faf6;
+    color: #1d3b28; font: 700 12.5px inherit; padding: 7px 10px; cursor: pointer; }
+  #labMag { display: flex; border: 1px solid #d5dfd6; border-radius: 10px; overflow: hidden; }
+  #labMag button { border: 0; background: #fff; color: #5f7266; cursor: pointer;
+    font: 700 12.5px inherit; padding: 7px 11px; }
+  #labMag button.on { background: #2f7d46; color: #fff; }
+  .toolbtn { border: 1px solid #d5dfd6; background: #fff; border-radius: 10px;
+    width: 34px; height: 34px; font-size: 15px; cursor: pointer; }
+  .toolbtn.on { background: #e8f4e6; border-color: #9fd3ab; }
+  #labStatus { padding: 0 14px 11px; font-size: 12px; color: #5f7266; }
+  #labStatus b { color: #2f7d46; }
+
+  #scopeBox {
+    position: absolute; right: max(16px, calc(50% - 380px)); top: 50%;
+    transform: translateY(-46%);
+    width: 320px; height: 320px; border-radius: 50%;
+    border: 5px solid rgba(255,255,255,.95);
+    box-shadow: 0 12px 40px rgba(17,59,32,.30), inset 0 0 40px rgba(0,0,0,.25);
+    overflow: hidden; background: #101810;
+  }
+  #scopeCv { width: 100%; height: 100%; display: block; }
+  #scopeEmpty { position: absolute; inset: 0; display: flex;
+    align-items: center; justify-content: center;
+    color: rgba(255,255,255,.5); font-size: 15px; font-weight: 600;
+    pointer-events: none; text-align: center; padding: 0 30px; }
+
+  #focusWrap {
+    position: absolute; right: max(16px, calc(50% - 380px));
+    top: calc(50% + 132px); transform: translateY(-46%);
+    width: 320px; background: rgba(255,255,255,.94);
+    border: 1px solid rgba(47,125,70,.14); border-radius: 14px;
+    padding: 8px 16px; font-size: 12px; font-weight: 700;
+    display: flex; align-items: center; gap: 10px;
+    box-shadow: 0 4px 14px rgba(17,59,32,.10);
+  }
+  #focusWrap input { flex: 1; accent-color: #2f7d46; }
+  #focusWrap.dis { opacity: .45; }
+
+  #labbar {
+    position: absolute; left: 50%; bottom: 82px; transform: translateX(-50%);
+    display: flex; gap: 10px; align-items: center;
+  }
+  #labStep { border: 0; border-radius: 999px; cursor: pointer;
+    background: #2f7d46; color: #fff; font: 800 14.5px inherit;
+    padding: 13px 30px; box-shadow: 0 8px 22px rgba(47,125,70,.40); }
+  #labStep:disabled { background: #9db3a4; cursor: default; box-shadow: none; }
+  #labGear { border: 1px solid rgba(47,125,70,.2); background: rgba(255,255,255,.95);
+    border-radius: 50%; width: 44px; height: 44px; font-size: 18px; cursor: pointer;
+    box-shadow: 0 4px 12px rgba(17,59,32,.12); }
+
+  #aicard {
+    position: absolute; left: max(16px, calc(50% - 380px)); top: 50%;
+    transform: translateY(-46%); width: 280px; display: none;
+    background: rgba(255,255,255,.97); backdrop-filter: blur(8px);
+    border: 1px solid rgba(47,125,70,.18); border-radius: 18px;
+    box-shadow: 0 10px 30px rgba(17,59,32,.20); overflow: hidden;
+  }
+  #aicard .ah { display: flex; align-items: center; gap: 8px;
+    padding: 11px 14px; background: #e8f4e6; font-size: 13.5px; font-weight: 800; }
+  #aicard .ab { padding: 10px 14px 12px; font-size: 12.5px; }
+  #aicard .f { display: flex; gap: 8px; padding: 6px 0; align-items: flex-start; }
+  #aicard .f .dot { width: 8px; height: 8px; border-radius: 50%; margin-top: 4px; flex: 0 0 auto; }
+  #aicard .src { margin-top: 6px; font-size: 10.5px; color: #5f7266; }
+
+  #labhelp {
+    position: absolute; top: 66px; right: 16px; width: 230px; display: none;
+    background: rgba(255,255,255,.97); border: 1px solid rgba(47,125,70,.16);
+    border-radius: 14px; padding: 12px 14px; font-size: 12px; line-height: 1.7;
+    box-shadow: 0 8px 24px rgba(17,59,32,.15);
+  }
+  #labhelp b { color: #2f7d46; }
+  @media (max-width: 900px) {
+    #scopeBox { width: 240px; height: 240px; right: 12px; }
+    #focusWrap { width: 240px; right: 12px; top: calc(50% + 92px); }
+    #aicard { left: 12px; width: 220px; }
+  }
+
+  /* ---- toast ---- */
+  #toast {
+    position: fixed; z-index: 9; display: none;
+    left: 50%; bottom: 64px; transform: translateX(-50%);
+    background: rgba(17,59,32,.94); color: #fff;
+    font-size: 12.5px; font-weight: 600;
+    padding: 10px 18px; border-radius: 999px;
+    box-shadow: 0 6px 18px rgba(17,59,32,.25);
+    white-space: nowrap; max-width: 90%;
+  }
+</style>
+</head>
+<body>
+<div id="hud">
+  <div class="title"><span class="dot"></span>FLORA SENSE AI · <span class="th">แปลงปลูกจำลอง 3D</span></div>
+  <div class="hint">Digital Twin ชุด Demo จริง — ลากหมุน · บีบนิ้วซูม · แตะอุปกรณ์ดูรายละเอียด</div>
+</div>
+
+<div id="toolbar">
+  <button data-view="iso" class="on" data-tip="มุมมุม 3D">🧊</button>
+  <button data-view="top" data-tip="มุมบน (Top view)">🗺️</button>
+  <button data-view="front" data-tip="มองด้านหน้า">📷</button>
+  <button data-view="side" data-tip="มองด้านข้าง">🪟</button>
+  <span class="sep"></span>
+  <button id="rootsBtn" data-tip="ดูราก (x-ray กระถาง)">🌱</button>
+  <button id="simBtn" data-tip="ปรับจำลองสภาพแวดล้อม">🎛️</button>
+  <button id="labBtn" data-tip="ส่องกล้องจุลทรรศน์">🔬</button>
+</div>
+
+<div id="simpanel">
+  <h4>จำลองสภาพแวดล้อม</h4>
+  <label>เวลาในวัน: <b id="simTimeVal">12:00 น.</b></label>
+  <input id="simTime" type="range" min="0" max="24" step="1" value="12">
+  <label>วันที่ปลูก: <b id="simDayVal">0 วัน</b> (ต้นโตขึ้น)</label>
+  <input id="simDay" type="range" min="0" max="30" step="1" value="0">
+  <label>ความชื้นดินจำลอง: <b id="simSoilVal">50%</b> (แห้ง→เหี่ยว)</label>
+  <input id="simSoil" type="range" min="0" max="100" step="1" value="50">
+  <label>อุณหภูมิจำลอง: <b id="simTempVal">30°C</b> (ร้อน→ไหม้)</label>
+  <input id="simTemp" type="range" min="5" max="45" step="1" value="30">
+</div>
+
+<div id="tag"></div>
+<div id="partcard"></div>
+
+<div id="chips">
+  <span class="c"><span class="sw" style="background:#2e9bc6"></span><span class="lbl">ดิน</span><span class="val" id="chipSoil">—</span></span>
+  <span class="c"><span class="sw" style="background:#d98324"></span><span class="lbl">อากาศ</span><span class="val" id="chipAir">—</span></span>
+  <span class="c"><span class="sw" style="background:#607d8b"></span><span class="lbl">ความชื้น</span><span class="val" id="chipHum">—</span></span>
+  <span class="c"><span class="sw" style="background:#2f7d46"></span><span class="lbl">ใบ</span><span class="val" id="chipLeaf">—</span></span>
+  <span class="c"><span class="sw" id="chipPumpDot" style="background:#9e9e9e"></span><span class="lbl">ปั๊ม</span><span class="val" id="chipPump">—</span></span>
+ 
+</div>
+
+<div id="labui">
+  <div id="labcard">
+    <div class="r1">
+      <span class="lt">🔬 ส่องกล้องจุลทรรศน์</span>
+      <span class="lsub">ชีววิทยา · การจำลอง</span>
+      <button class="x" id="labClose" title="ออก">✕</button>
+    </div>
+    <div class="r2">
+      <select id="labSample">
+        <option value="live">ใบจากต้นจริง</option>
+        <option value="sim">ใบจำลอง</option>
+        <option value="dry">ใบขาดน้ำ</option>
+        <option value="hot">ใบร้อนเกิน</option>
+      </select>
+      <div id="labMag">
+        <button data-mag="40" class="on">40×</button>
+        <button data-mag="100">100×</button>
+        <button data-mag="400">400×</button>
+      </div>
+      <button id="labLesson" class="toolbtn" title="บทเรียน — ป้ายชื่อเซลล์">📖</button>
+      <button id="labHelp" class="toolbtn" title="ช่วยเหลือ">❓</button>
+    </div>
+    <div id="labStatus">ยังไม่มีสไลด์บนแท่นวาง — กด <b>+ เก็บใบ</b> เพื่อเริ่ม</div>
+  </div>
+
+  <div id="scopeBox">
+    <canvas id="scopeCv" width="640" height="640"></canvas>
+    <div id="scopeEmpty">แท่นวางว่าง<br>เก็บใบแล้ววางสไลด์ก่อน</div>
+  </div>
+  <div id="focusWrap" class="dis">🔍 โฟกัส
+    <input id="labFocus" type="range" min="0" max="100" value="30" disabled>
+  </div>
+  <div id="aicard"></div>
+
+  <div id="labbar">
+    <button id="labStep">+ เก็บใบ</button>
+    <button id="labGear" title="จำลองสภาพแวดล้อม">⚙️</button>
+  </div>
+
+  <div id="labhelp">
+    <b>วิธีใช้ Leaf Lab</b><br>
+    1. กด <b>+ เก็บใบ</b> — ตัวอย่างบินจากต้นไปแท่นกล้อง<br>
+    2. กด <b>+ วางสไลด์</b><br>
+    3. ลาก <b>โฟกัส</b> จนภาพชัด<br>
+    4. เลือก <b>40×/100×/400×</b> ขยายดูเซลล์<br>
+    5. กด <b>AI วิเคราะห์</b> ดูผล<br><br>
+    ตัวอย่าง "ใบจำลอง" เปลี่ยนตามสไลเดอร์ ⚙️ — "ใบจากต้นจริง" ตามเซนเซอร์จริง
+  </div>
+</div>
+
+<div id="toast"></div>
+<canvas id="scene"></canvas>
+<script type="importmap">
+  { "imports": { "three": "./vendor/three.module.js" } }
+</script>
+<script type="module" src="./scene.js"></script>
+<script type="module" src="./lab.js"></script>
+</body>
+</html>
